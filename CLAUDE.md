@@ -23,8 +23,8 @@ The structural reference is Dave Ebbelaar's [e2e-invoice-review](https://github.
 
 ## Branches
 
-- `main`: planning docs only. No application code.
-- `development`: implementation. Work here.
+- `main`: default branch, what visitors see. Complete project; updated only by a fast-forward merge from `development`.
+- `development`: work here. Render deploys from it, so do not delete it.
 
 ## Workflow
 

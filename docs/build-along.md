@@ -1083,3 +1083,19 @@ Important locations: `frontend/src/App.tsx`, `frontend/src/lib/api.ts`, `fronten
 - **Result on the live URL (`curl`):** `/health` 200 (gemini, `gemini-3.5-flash-lite`); `/` serves the SPA; `/api/auth/session` says the gate is on; **15 protected route/method pairs return `401` without a cookie**; wrong password `401`; `http://` redirects to `https://`; `/openapi.json` has no key in it.
 - **What this does not show:** no document has been uploaded through the live service from here, so the Gemini path from Render and the real login with the (unshared) password were not exercised by me; a scan or photo is **expected** to crash the instance (measured only in a local 512 MB container, D18), not observed on Render. Cold-start time was not measured (the instance was awake). README screenshots are still to be taken by the owner.
 - **Checkpoint:** open the URL, sign in, upload `samples/generated/01-intra-classic.pdf`, review, approve, export.
+
+### Slice 57: `main` shows the full project, README leads with the result (M6)
+
+- **Outcome:** `development` was merged into `main` (fast-forward, 40 commits, no conflicts) and pushed, so the default branch now holds the application. `README.md` opens with the problem, what the app does and a three-row result table; the caveats follow the result tables; the roadmap credit is at the end. The "Branches" table is gone and the branch rule in `CLAUDE.md` is updated.
+- **Why:** visitors land on `main`, which still said "No application code" and "Filled in after milestone M5", so the project looked empty.
+- **Commands (repo root):**
+
+  ```powershell
+  git switch main
+  git merge --ff-only development
+  git push origin main
+  git switch development
+  ```
+- **Result:** after the merge `origin/main` and `origin/development` both pointed at `6f6200d`. No result figure changed: the summary table repeats the test-split numbers of slice 52.
+- **What this does not show:** the demo video is still open; `README.md` has a hidden comment where its link goes. No application code changed, so no checks were re-run.
+- **Checkpoint:** open the repo on GitHub: `backend/` and `frontend/` are listed, and the README starts with the problem and the result.
