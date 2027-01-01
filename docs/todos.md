@@ -170,11 +170,11 @@ Step-by-step checklist for the whole build. Tick a box (`- [x]`) as soon as a st
 - [x] Security checklist in `security.md`, every item ticked
 - [x] Dockerfile: built SPA + FastAPI in one image; runs locally (checked with `docker run`, see `build-along.md` slice 55)
 - [x] Choose a free host; deploy with sample data only (Render free, <https://invoice-review-3f8r.onrender.com/>; scans do not fit in 512 MB, D18)
-- [x] README: setup, results, live URL (screenshots left out for now, by the owner's choice; add them later if wanted)
+- [x] README: setup, results, live URL (screenshots added in slice 58)
 - [x] Merge `development` into `main`, so the default branch shows the full project (slice 57)
 - [x] README: problem and result first, summary table above the caveats (slice 57)
 - [ ] *(you)* Record a 3-5 minute demo video
-- [x] Update `build-along.md` (slices 53-57)
+- [x] Update `build-along.md` (slices 53-58)
 - [ ] **M6 exit:** live URL, video, security checklist done
 
 ## M7 Stretch

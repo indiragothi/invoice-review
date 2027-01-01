@@ -1,33 +1,50 @@
 # Invoice Review for Indian CA Firms
 
-**The problem** (from a [fictional client brief](docs/client-brief.md))**:** an accounts executive at a small CA firm types 150-300 GST bills a day into Tally or Excel by hand. The mistakes that cost the client money (a wrong GSTIN, a bad tax split, totals that do not add up, duplicates) are exactly the ones a tired person misses.
+Upload a GST invoice or receipt. The app reads it, checks it against GST rules, and shows where on
+the page each value came from. Clean bills are ready to approve. Doubtful ones go to a person, with
+the problem explained.
 
-**What this does:** reads a GST invoice or receipt (PDF, scan, phone photo), extracts the key fields, checks them with deterministic GST rules, shows where on the page each value came from, and sends doubtful bills to a person. Clean bills are approved in one click and exported to Excel or CSV.
+**[Live app](https://invoice-review-3f8r.onrender.com/)** (password on request) ·
+[Test results](evaluation/results-2026-11-02-test.md) ·
+[Sample bills](samples/generated/)
 
-**The result,** on 12 held-out synthetic documents:
+<!-- Demo video: add this line here when it is ready: **[Watch the demo video](VIDEO_URL)** -->
 
-| What was measured | Result |
-|---|---|
-| Header fields read correctly (GSTIN, date, tax, total ...) | **100 %** (148 of 148) |
-| Line items read correctly | **86.7 %** (26 of 30) |
-| Bills with a blocking error that were marked ready to approve | **0** (of 2 such bills) |
+The server sleeps when nobody uses it, so the first visit can take about a minute.
 
-A small, clean test set, so a rough guide: [full results and limits](#results).
+![A bill with a wrong GSTIN: the value is marked on the page, the error is explained and a correction is suggested](docs/images/review.png)
+
+*The vendor GSTIN on this bill fails its checksum. The app marks it in red on the page, suggests the
+likely correct one, and blocks approval until a person decides.*
+
+## Why
+
+An accounts executive at a small CA firm types 150 to 300 bills a day into Tally or Excel by hand.
+The mistakes that cost the client money are easy to miss when tired: a wrong GSTIN, a wrong tax
+split, totals that do not add up, the same bill sent twice. This project prepares each bill, so the
+person only checks and decides. The firm and the numbers come from a
+[fictional client brief](docs/client-brief.md).
 
 > Models extract evidence. Code decides policy. The human owns the decision.
 
-**Stack:** Python, FastAPI, Pydantic, SQLite, PyMuPDF, RapidOCR, Gemini (pydantic-ai), React, TypeScript, Tailwind CSS, Docker. Free tools and free-tier APIs only.
+## Results
 
-## Live demo
+Measured on 12 synthetic bills that were kept aside and not used for tuning (Gemini
+`gemini-3.5-flash-lite`, one run, 2 November 2026).
 
-**<https://invoice-review-3f8r.onrender.com/>**: password on request.
+| | Result |
+|---|---|
+| Header fields read correctly (GSTIN, date, tax, total ...) | **100%** (148 of 148) |
+| Bills given the right status (ready or needs review) | **100%** (12 of 12) |
+| Bills with a blocking error that were marked ready | **0** (of 2 such bills) |
+| Right ledger suggested | **91.7%** (11 of 12) |
+| Line items read correctly | **86.7%** (26 of 30) |
+| Model calls per bill | 2 |
 
-<!-- TODO: demo video. Replace this comment with: **[Watch the demo video](LINK)** -->
-
-- It runs on Render's **free plan** (512 MB RAM). After 15 minutes without a visitor it goes to sleep, and the first request then takes about a minute.
-- **Nothing is kept.** The database and uploads are lost whenever the service restarts, so start by uploading a sample: the files are in [`samples/generated/`](samples/generated/) (all fictional).
-- **Use text-layer PDFs here** (samples 01-09, 13-18, 23-26). Scans, photos and receipt images need OCR, which needs more than 512 MB: in a local container limited to 512 MB the first scan was killed for lack of memory, so expect an error on those until the host changes ([D18](docs/decisions.md)). They work when you run the app yourself (below) or in Docker without the limit.
-- The Gemini free tier is shared by every visitor, hence the password. Each document costs about 2 calls.
+These are small numbers on clean, generated bills, so read them as a rough guide. One bill is 8% of a
+result, only 2 bills had a blocking error, and real client bills will be harder. On the 18 bills used
+for tuning, header fields were 99.0% correct. Full tables: [test](evaluation/results-2026-11-02-test.md),
+[tuning](evaluation/results-2026-11-02-dev.md). Method: [evaluation](docs/evaluation.md).
 
 ## How it works
 
@@ -44,69 +61,106 @@ flowchart LR
     G --> F
 ```
 
-## Results
+1. **Read the page.** Code takes the words and their positions from the PDF text. Scans and photos
+   go through OCR (RapidOCR). This runs locally.
+2. **Extract.** Gemini gets the numbered words and returns each value with the IDs of the words that
+   prove it.
+3. **Check the evidence in code.** If a value is not in the words it points to, it is not trusted.
+   The box on the page is built from those words, never drawn by the model.
+4. **Apply the GST rules in code.** GSTIN checksum, CGST / SGST / IGST split, totals, dates,
+   duplicates, and whether the bill is addressed to this client.
+5. **Read again when in doubt.** If a required field is missing or unsure, a second reading looks at
+   the page image, and differences are shown.
+6. **Suggest a ledger** from a fixed list. The reviewer picks the final one.
+7. **A person decides.** They fix, approve or reject. If the supplier made the mistake, the app drafts
+   a correction email, but never sends it. Approved bills are exported to Excel or CSV.
 
-Measured on **30 synthetic documents** (18 dev, 12 test) with Gemini `gemini-3.5-flash-lite`, 2 November 2026, one run each. Full tables: [`evaluation/results-2026-11-02-test.md`](evaluation/results-2026-11-02-test.md) and the [dev file](evaluation/results-2026-11-02-dev.md). Method and corpus: [`docs/evaluation.md`](docs/evaluation.md).
+![The inbox: ready bills can be approved together, the others need a review](docs/images/inbox.png)
 
-**Test split (12 documents)**
+More detail: [architecture](docs/architecture.md), [policy rules](docs/policy-rules.md).
 
-| Setup | Field accuracy | Exact-document | Status accuracy | API calls / doc |
-|---|---|---|---|---|
-| Gemini, reading A only | 100 % (148/148) | 100 % (12/12) | 100 % (12/12) | 2.0 |
-| Gemini, A + B on doubt | 100 % (148/148) | 100 % (12/12) | 100 % (12/12) | 2.0 (B ran on 0 of 12) |
-| Gemini, A + B always | 100 % (148/148) | 100 % (12/12) | 100 % (12/12) | 3.0 |
+## Stack
 
-Same on all three setups: line items 86.7 % (26/30), ledger 91.7 % (11/12), blocking-error recall and precision 100 % (2 of 2: a total mismatch and a duplicate invoice), provenance 100 % (proxy: the cited words contain the true value), **safety invariant: 0 violations**. Dev split (18 documents, the tuned-on set): field accuracy 99.0 % (99.5 % with B always), status 100 %, line items 97.9 %, ledger 94.4 %, 0 violations.
+| Part | Choice |
+|---|---|
+| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy, SQLite |
+| Reading | PyMuPDF (PDF text, page images), RapidOCR (scans, photos) |
+| Model | Gemini Flash-Lite on the free tier, through pydantic-ai |
+| GSTIN check | python-stdnum, offline |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Deployment | One Docker image (app and API) on Render |
 
-**Read these numbers as a rough guide.** The test split has 12 documents, so one document is 8 % of a figure. The documents are synthetic, clean by design (the hardest are a blurred scan, a tilted scan, an 85 dpi scan and a phone photo) and generated by the same script that wrote the ground truth. Prompts, rules and the confidence threshold were tuned on the dev split only; the test split was run once, after that, and nothing was changed afterwards.
+## Decisions and trade-offs
 
-What the numbers do not say:
+- **The model must show its evidence.** A model can return a value that is not on the page. Word IDs
+  let code check every value, at the cost of an extra matching step.
+- **Rules are code, not prompts.** A checksum or a sum has one right answer, so it is tested Python
+  and not a question to a model.
+- **Approval is blocked on the server.** A bill with an open blocking error, or without a ledger,
+  cannot be approved, even if someone calls the API directly.
+- **Everything runs inside the upload request.** There is no queue. This is simple and enough for one
+  reviewer, but each upload takes several seconds or more.
+- **Free tools only.** No paid document service, so confidence and page positions had to be built here.
 
-- **The second reading showed no benefit on the test split.** Every field was already right, and `on_doubt` never ran. On dev it filled one missing field (sample 23) at the price of one more call and 20-30 s per document. This corpus is too clean to judge it; the default stays `on_doubt`.
-- **Only 2 of the 12 test documents carry a blocking error**, so the safety result is thin. On dev, before the `VENDOR_IS_CLIENT` rule, a bill with no vendor GSTIN ended `ready` because the model read the client's GSTIN as the vendor's.
-- **Seconds per document are not comparable between runs.** The recorded model time was 3 s per call on dev and 15-25 s per call on test (free-tier latency varied from 1 s to 69 s); that is the service, not the model.
-- **Provenance** is a proxy: the corpus has no ground-truth boxes.
-- **Failures seen** (mostly OCR spelling in line-item descriptions: `laminat d`, `Postpaid business lans`; a dropped quantity on the 85 dpi scan; a rate read as `2.65` instead of `2,650.00` on the blurred scan, which no rule catches; the ledger of the cafe receipt, `5110` against my `6180`, is ambiguous for a restaurant client). More in the results files and `docs/build-along.md`.
-- The confidence threshold (0.70) was set on dev with weak evidence; on the test split no required value was wrong at any confidence, so the test cannot show that it is too low.
+All decisions with their reasons: [decision log](docs/decisions.md).
 
-Not measured: NVIDIA (postponed, `docs/decisions.md` D15), documents in Hindi, handwriting, real client bills.
+## What went wrong
 
-## Prerequisites
+- **A tilted scan mixed up the columns.** OCR returned the amount before the rate, and the model
+  swapped them. The sum rule caught it. Code now measures the tilt and rebuilds the rows first.
+- **The client's GSTIN was read as the vendor's.** One bill had no vendor GSTIN, and it ended as
+  "ready". A new rule now blocks a bill where vendor and client are the same.
+- **The second reading did not help on the test bills.** They were too clean, so it never ran. Forcing
+  it on every bill cost one more call and changed no score.
+- **Scans do not fit on the free server.** OCR needs up to about 1 GB of memory, and the free plan has 512 MB.
 
-Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22+, pnpm, and a free Gemini API key (NVIDIA key optional).
+## Limits
 
-## Setup
+- **On the live app, use PDFs with real text** (samples 01-09, 13-18, 23-26). A scan or photo is
+  expected to crash the free server. They work when you run the project yourself.
+- **The live app keeps nothing.** Bills and reviews are lost when the server restarts.
+- **Use only fictional or fully redacted bills.** Free model APIs may use the data for training.
+- **A wrong rate in a line item can pass.** On one blurred scan `2,650.00` was read as `2.65`, and no
+  rule checks that quantity times rate equals the amount.
+- Not tested: real client bills, Hindi bills, handwriting.
+- It does not check a GSTIN on the GST portal, file returns or give tax advice.
 
-Windows / PowerShell commands; they are the same elsewhere apart from `copy`.
+## Run it yourself
 
-**Backend** (from `backend/`):
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22 or newer, pnpm, and a free
+[Gemini API key](https://aistudio.google.com/apikey).
 
-```powershell
+```bash
+cd backend
+cp .env.example .env            # set GEMINI_API_KEY and GEMINI_MODEL=gemini-3.5-flash-lite
 uv sync --locked
-copy .env.example .env        # then set GEMINI_API_KEY and GEMINI_MODEL
 uv run --locked --no-sync uvicorn app.main:create_app --factory --reload --port 8000
 ```
 
-**Frontend** (from `frontend/`, a second terminal):
+In a second terminal:
 
-```powershell
+```bash
+cd frontend
+cp .env.example .env
 pnpm install --frozen-lockfile
-copy .env.example .env
-pnpm dev                       # http://localhost:5173
+pnpm dev                        # http://localhost:5173
 ```
 
-Leave `APP_ACCESS_PASSWORD` unset to run without the login screen; set it together with `APP_SESSION_SECRET` to turn the password gate on. Restart the backend after editing `.env`.
+Then upload `samples/generated/05-invalid-vendor-gstin.pdf` for the client Shree Ganesh Traders to see
+the screen above.
 
-**Docker** (from the repo root; one image with the app and the API):
+Or use Docker, from the repo root, after creating `backend/.env`:
 
-```powershell
+```bash
 docker build -t invoice-review .
-docker run --rm -p 8000:8000 --env-file backend/.env invoice-review     # http://localhost:8000
+docker run --rm -p 8000:8000 --env-file backend/.env invoice-review   # http://localhost:8000
 ```
 
-**Checks** (from `backend/`, none of them calls the model): `uv run --locked --no-sync pytest`, `ruff check app scripts tests ../playground`, `python ../playground/auth_samples.py`, `python ../playground/security_samples.py`. The full list is in [CLAUDE.md](CLAUDE.md). The sample documents are rebuilt with `python -m scripts.generate_samples`.
+Tests need no model calls: `cd backend && uv run --locked --no-sync pytest`.
 
-**Deploying:** [`render.yaml`](render.yaml) is a Render Blueprint (Docker, free plan). It asks for `GEMINI_API_KEY` and `APP_ACCESS_PASSWORD` in the dashboard; keys are never in the repo.
+The login page is off by default. To turn it on, set `APP_ACCESS_PASSWORD` and `APP_SESSION_SECRET`
+in `backend/.env`. To deploy on Render, use [`render.yaml`](render.yaml). More commands are in
+[CLAUDE.md](CLAUDE.md).
 
 ## Docs
 
@@ -125,12 +179,9 @@ docker run --rm -p 8000:8000 --env-file backend/.env invoice-review     # http:/
 | [Todos](docs/todos.md) | Step-by-step checklist and progress |
 | [Build-along](docs/build-along.md) | Step-by-step build log |
 
-Working with Claude Code: project rules are in [CLAUDE.md](CLAUDE.md), with [backend](backend/CLAUDE.md) and [frontend](frontend/CLAUDE.md) additions.
-
-## Data warning
-
-Free-tier LLM APIs may use prompts for training. Use only fictional, synthetic or fully redacted documents.
-
 ## Background
 
-Built as Project 1 ("Invoice and Receipt Extractor") of the [100 Days of AI Engineering](https://ai-engineer-roadmap-2026.vercel.app/100-days/projects/) roadmap, using Dave Ebbelaar's [e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review) as the structural reference, with free providers instead of Azure and Indian GST instead of EU VAT.
+Project 1 of the [100 Days of AI Engineering](https://ai-engineer-roadmap-2026.vercel.app/100-days/projects/)
+roadmap. The structure follows Dave Ebbelaar's
+[e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review), rebuilt with free tools
+instead of Azure and Indian GST instead of EU VAT.

@@ -1099,3 +1099,12 @@ Important locations: `frontend/src/App.tsx`, `frontend/src/lib/api.ts`, `fronten
 - **Result:** after the merge `origin/main` and `origin/development` both pointed at `6f6200d`. No result figure changed: the summary table repeats the test-split numbers of slice 52.
 - **What this does not show:** the demo video is still open; `README.md` has a hidden comment where its link goes. No application code changed, so no checks were re-run.
 - **Checkpoint:** open the repo on GitHub: `backend/` and `frontend/` are listed, and the README starts with the problem and the result.
+
+### Slice 58: README rewrite with screenshots (M6)
+
+- **Outcome:** `README.md` follows the order of the owner's `research-multi-agent` README: what it does, live link, screenshot, why, results, how it works, stack, decisions, what went wrong, limits, setup. `docs/images/review.png` and `docs/images/inbox.png` are new.
+- **Why:** a reader should understand the project in one pass. The long result caveats are shortened; the full tables and failures stay in `evaluation/` and in slice 52.
+- **How the screenshots were made:** the real app ran locally on a temporary data folder with the cached Gemini answers of seven dev samples (01, 03, 05, 07, 08, 09, 11), captured with headless Chrome. No model calls; the images are cropped, not edited.
+- **Result:** all seven samples had the status the manifest expects. No result figure changed.
+- **What this does not show:** the screenshots are from a local run, not from the Render URL. The setup commands were not re-run on a clean machine. The demo video is still open (hidden comment near the top of the README).
+- **Checkpoint:** open `README.md` in a preview: both images load and every link works.
