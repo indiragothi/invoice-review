@@ -107,3 +107,9 @@ The reference build is Dave Ebbelaar's [e2e-invoice-review](https://github.com/d
 **Context:** The image (SPA + API + RapidOCR) was run with Docker's `--memory=512m` (the free Render limit). The app loaded at 201 MB and a text-layer PDF (sample 01) read at 213 MB, but the first OCR scan (sample 10) was killed for lack of memory (exit 137). Unlimited, the server idles at about 210 MB and OCR brings the peak near 1 GB. Render's free plan also stops the service after 15 minutes without traffic (a cold start of about a minute) and loses the disk on every restart, so SQLite and uploads vanish.
 **Decision:** The owner chose to try Render's free plan first (`render.yaml`, Docker, `plan: free`, branch `development`, manual deploys). Alternatives kept open: Render Standard (2 GB, paid) or Hugging Face Spaces (free, more memory, not measured here).
 **Consequence:** On the free plan only text-layer PDFs are expected to work; a scan, photo or receipt image is expected to crash the instance, and Render restarts it. The README and the demo script must say so, and the demo video must use text-layer PDFs unless the host changes. If the owner wants scans on the live URL, either move the host or cut OCR memory (smaller image side before OCR, fewer threads) and re-run the evaluation, because that touches the reader. Visitors upload the samples themselves (`samples/generated/`); nothing persists.
+
+## D19. One branch, `main`
+
+**Context:** `main` held the planning docs and `development` the code. After the merge (slice 57) both always pointed at the same commit, and every change needed two pushes and a merge.
+**Decision:** Work on `main` only and delete `development`. Render deploys from `main`. This replaces the branch named in D18; the rest of D18 stands.
+**Consequence:** A push is visible to visitors at once, but the live app changes only on a manual deploy. Older entries in `build-along.md` still mention `development`; they describe what was true then.

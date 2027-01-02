@@ -1108,3 +1108,11 @@ Important locations: `frontend/src/App.tsx`, `frontend/src/lib/api.ts`, `fronten
 - **Result:** all seven samples had the status the manifest expects. No result figure changed.
 - **What this does not show:** the screenshots are from a local run, not from the Render URL. The setup commands were not re-run on a clean machine. The demo video is still open (hidden comment near the top of the README).
 - **Checkpoint:** open `README.md` in a preview: both images load and every link works.
+
+### Slice 59: one branch, Render deploys from `main` (M6)
+
+- **Outcome:** the Render service deploys from `main`; `render.yaml` and `CLAUDE.md` say so, and `development` is retired (D19).
+- **What went wrong first:** the first deploy from `main` (1 January 2027) built in seconds, then timed out after 18 minutes in "Deploying..." without one line from the app. The cause is not known.
+- **Result:** the next deploy (2 January 2027) started in 45 seconds and Render reported the service live. The application code is the same as in `6f6200d`; only docs changed since.
+- **What this does not show:** no document was uploaded on the live site in this slice.
+- **Checkpoint:** Render's Events page shows the last deploy from `main`; GitHub lists one branch.

@@ -23,8 +23,8 @@ The structural reference is Dave Ebbelaar's [e2e-invoice-review](https://github.
 
 ## Branches
 
-- `main`: default branch, what visitors see. Complete project; updated only by a fast-forward merge from `development`.
-- `development`: work here. Render deploys from it, so do not delete it.
+- `main`: the only long-lived branch. Work here; visitors see it and Render deploys from it (by hand, `autoDeploy: false`).
+- For a risky change, use a short-lived branch and delete it after the merge.
 
 ## Workflow
 

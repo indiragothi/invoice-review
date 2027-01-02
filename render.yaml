@@ -5,7 +5,7 @@ services:
     name: invoice-review
     runtime: docker
     plan: free
-    branch: development
+    branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: false # deploy by hand, so a push does not trigger a 10 minute rebuild
