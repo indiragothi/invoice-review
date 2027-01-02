@@ -179,9 +179,7 @@ in `backend/.env`. To deploy on Render, use [`render.yaml`](render.yaml). More c
 | [Todos](docs/todos.md) | Step-by-step checklist and progress |
 | [Build-along](docs/build-along.md) | Step-by-step build log |
 
-## Background
+## Credits
 
-Project 1 of the [100 Days of AI Engineering](https://ai-engineer-roadmap-2026.vercel.app/100-days/projects/)
-roadmap. The structure follows Dave Ebbelaar's
-[e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review), rebuilt with free tools
-instead of Azure and Indian GST instead of EU VAT.
+Structure inspired by Dave Ebbelaar's [e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review),
+rebuilt with free tools and Indian GST rules.
